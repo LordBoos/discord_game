@@ -1,7 +1,9 @@
 {
   "config": {
     "error": {
-      "auth": "Provided Discord Bot access token is not valid."
+      "auth": "Provided Discord Bot access token is not valid.",
+      "intents": "Discord refused to list the server members. Enable the Presence, Server Members and Message Content intents for the bot in the Discord Developer Portal.",
+      "unknown": "Unexpected error while talking to Discord. Check the Home Assistant log for details."
     },
     "step": {
       "user": {
@@ -48,7 +50,9 @@
       }
     },
     "error": {
-      "auth": "Provided Discord Bot access token is not valid."
+      "auth": "Provided Discord Bot access token is not valid.",
+      "intents": "Discord refused to list the server members. Enable the Presence, Server Members and Message Content intents for the bot in the Discord Developer Portal.",
+      "unknown": "Unexpected error while talking to Discord. Check the Home Assistant log for details."
     }
   }
 }

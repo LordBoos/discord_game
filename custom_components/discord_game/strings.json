@@ -21,7 +21,9 @@
       }
     },
     "error": {
-      "auth": "The auth token provided is not valid."
+      "auth": "The auth token provided is not valid.",
+      "intents": "Discord refused to list the server members. Enable the Presence, Server Members and Message Content intents for the bot in the Discord Developer Portal.",
+      "unknown": "Unexpected error while talking to Discord. Check the Home Assistant log for details."
     },
     "abort": {
       "error_connecting": "Failed to connect, check your Token and try again"
@@ -48,7 +50,9 @@
       }
     },
     "error": {
-      "auth": "The auth token provided is not valid."
+      "auth": "The auth token provided is not valid.",
+      "intents": "Discord refused to list the server members. Enable the Presence, Server Members and Message Content intents for the bot in the Discord Developer Portal.",
+      "unknown": "Unexpected error while talking to Discord. Check the Home Assistant log for details."
     }
   }
 }

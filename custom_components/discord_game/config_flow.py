@@ -8,6 +8,7 @@ from homeassistant import config_entries
 from homeassistant.const import CONF_ACCESS_TOKEN
 from homeassistant.helpers import selector
 from nextcord import LoginFailure
+from nextcord.channel import _guild_channel_factory
 
 from .const import DOMAIN, CONF_MEMBERS, CONF_CHANNELS, CONF_VOICE_CHANNELS, CONF_IMAGE_FORMAT, CONF_STEAM_API_KEY, CONF_ENTITIES_DISABLED_DEFAULT
 
@@ -33,7 +34,7 @@ async def _validate_auth_and_fetch_data(token: str):
     """Authenticate with Discord and fetch guild members and channels.
 
     Returns (members_dict, user_names, channels_dict, channel_names).
-    Raises ValueError on auth failure.
+    Raises ValueError with the config flow error key on failure.
     """
     client = nextcord.Client(intents=nextcord.Intents.all())
     try:
@@ -55,8 +56,14 @@ async def _validate_auth_and_fetch_data(token: str):
             for member in _members:
                 members[member.name] = member
 
-            _channels = await guild.fetch_channels()
-            for channel in _channels:
+            # guild.fetch_channels() fails the whole call on a channel type nextcord does not know
+            # (Discord added type 20 in 12/2026), so build the channels ourselves and skip those.
+            for data in await client.http.get_all_guild_channels(guild.id):
+                factory, _ = _guild_channel_factory(data["type"])
+                if factory is None:
+                    _LOGGER.debug("Skipping channel %s of unknown type %s", data["id"], data["type"])
+                    continue
+                channel = factory(guild=guild, state=guild._state, data=data)
                 if isinstance(channel, nextcord.VoiceChannel):
                     voice_channels[channel.name] = channel
                 else:
@@ -76,7 +83,14 @@ async def _validate_auth_and_fetch_data(token: str):
 
         return members, user_names, channels, channel_names, voice_channels, voice_channel_names
     except LoginFailure:
-        raise ValueError("Invalid access token")
+        raise ValueError("auth")
+    except nextcord.Forbidden as err:
+        # Login works without privileged intents, listing guild members does not.
+        _LOGGER.error("Discord refused to list guild members or channels: %s", err)
+        raise ValueError("intents") from err
+    except Exception as err:
+        _LOGGER.exception("Unexpected error while fetching data from Discord")
+        raise ValueError("unknown") from err
     finally:
         await client.close()
 
@@ -103,8 +117,8 @@ class DiscordGameConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 self.members, self.user_names, self.channels, self.channel_names, \
                     self.voice_channels, self.voice_channel_names = \
                     await _validate_auth_and_fetch_data(user_input[CONF_ACCESS_TOKEN])
-            except ValueError:
-                errors["base"] = "auth"
+            except ValueError as err:
+                errors["base"] = str(err)
             if not errors:
                 self.data = user_input
                 self.data[CONF_MEMBERS] = []
@@ -170,8 +184,8 @@ class DiscordGameOptionsFlow(config_entries.OptionsFlow):
                 self.members, self.user_names, self.channels, self.channel_names, \
                     self.voice_channels, self.voice_channel_names = \
                     await _validate_auth_and_fetch_data(user_input[CONF_ACCESS_TOKEN])
-            except ValueError:
-                errors["base"] = "auth"
+            except ValueError as err:
+                errors["base"] = str(err)
             if not errors:
                 self.options_data = user_input
                 self.options_data[CONF_MEMBERS] = []
